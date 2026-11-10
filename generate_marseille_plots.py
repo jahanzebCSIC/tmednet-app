@@ -86,23 +86,9 @@ def load_hobo_dir(folder):
     return df_all.sort_index()
 
 def read_database_t_zip(zip_path):
-    tmp = os.path.join(os.environ['TEMP'], '_marseille_hist_extract')
-    os.makedirs(tmp, exist_ok=True)
-    with zipfile.ZipFile(zip_path, 'r') as zf:
-        zf.extractall(tmp)
-        txt_name = [f for f in zf.namelist() if f.endswith('.txt')][0]
-    df = pd.read_csv(os.path.join(tmp, txt_name), sep='\t',
-                     dtype={'Date': str, 'Time': str})
-    dt = pd.to_datetime(df['Date'] + ' ' + df['Time'],
-                        format='%d/%m/%Y %H:%M:%S', errors='coerce')
-    df['datetime'] = dt
-    df = df.dropna(subset=['datetime']).set_index('datetime').sort_index()
-    dcols = [c for c in df.columns if c not in ('Date', 'Time')
-             and c.strip().lstrip('-').isdigit()]
-    df = df[dcols]
-    df.columns = [str(int(float(c))) for c in dcols]
-    shutil.rmtree(tmp, ignore_errors=True)
-    return df
+    # Lector tolerante (core/database_t.py): las horas mal escritas del histórico ("0:00:010") se perdían
+    from database_t import read_database_t
+    return read_database_t(zip_path)
 
 # -- 1. Load data -------------------------------------------------------------
 print("Cargando Database_T historico...")
@@ -121,6 +107,12 @@ print(f"  Profundidades: {sorted(df_hobo.columns.tolist(), key=int)}")
 df_full = df_hobo.combine_first(df_hist).sort_index()
 all_depth_cols = sorted(df_full.columns.tolist(), key=int)
 df_full = df_full[all_depth_cols]
+
+# ── Control de calidad: exclusiones revisadas (qc_exclusions.csv) y alarmas > 32 °C / < 5 °C / inversión ──
+from temperature_qc import DEFAULT_EXCLUSIONS, apply_exclusions, load_exclusions, run_qc
+df_full = run_qc(df_full, SITE_NAME, SITE_CODE)
+df_hist, _ = apply_exclusions(df_hist.apply(pd.to_numeric, errors='coerce'),
+                              load_exclusions(DEFAULT_EXCLUSIONS, SITE_CODE), 'histórico')
 print(f"\nDataset completo: {df_full.index[0]} --> {df_full.index[-1]}  "
       f"({len(df_full)} filas, profundidades {all_depth_cols})")
 
@@ -427,6 +419,10 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
     if jas_yr.empty:
         print(f"  [thresh]   Sin datos JAS {target_year} -- omitido")
         return
+    _missing = [m for m in (7, 8, 9) if m not in set(jas_yr.dropna(how='all').index.month)]
+    if _missing:
+        print(f"  [thresh]   JAS {target_year} incompleto (faltan los meses {_missing}) — omitido")
+        return
 
     all_depths_t = [d for d in all_depths_t if d.strip().lstrip('-').isdigit()]
     depths_int_t = np.array([int(d) for d in all_depths_t])
@@ -496,11 +492,11 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
             mask = ~np.isnan(ndays_arr)
             if mask.any():
                 ax.plot(ndays_arr[mask], dep_arr[mask],
-                        marker=mk, color=c, linestyle=ls)
+                        marker=mk, color=c, linestyle=ls, label=yr)
 
         box = ax.get_position()
         ax.set_position([box.x0, box.y0, box.width * 0.8, box.height])
-        ax.legend(all_years_t, title='Year', loc='center left',
+        ax.legend(title='Year', loc='center left',
                   bbox_to_anchor=(1, 0.5), fontsize=7)
         ax.set(ylabel='Depth (m)',
                title=f'{SITE_NAME}  Summer (JAS) days >= {thr}C  {target_year}')
@@ -536,7 +532,7 @@ for year in [2025, 2026]:
     plot_anomaly(df_year, str(year), out_dir, hist_df=df_hist)
     plot_stratification(df_year, str(year), out_dir)
     if year == 2025:
-        plot_thresholds(df_year, str(year), out_dir, hist_df=df_hist)
+        plot_thresholds(df_year, str(year), out_dir, hist_df=df_full)
     else:
         print(f"  [thresh]   JAS {year} no disponible (campana termina en enero) -- omitido")
 

@@ -37,7 +37,11 @@ SITE_CODE   = 8
 MHW_CLIM_START = 2007
 MHW_CLIM_END   = 2022
 HIST_ZIP    = r"C:\Users\jahan\Desktop\Tmednet datos\Banyuls_(Park-buoy)\Database_T_08_Banyuls_200603-202505_2025-06-30.zip"
-HOBO_DIR    = r"C:\Users\jahan\Desktop\Tmednet datos\Banyuls_(Park-buoy)\Procesados"
+# Carpetas con los .txt exportados por HOBOware (una por campaña, en orden cronológico)
+HOBO_DIRS   = [
+    r"C:\Users\jahan\Desktop\Banyuls hobo 20250507-20251208\Procesados",
+    r"C:\Users\jahan\Desktop\Tmednet datos\Banyuls_(Park-buoy)\Procesados",
+]
 LAT, LON    = 42.475, 3.130
 OUTPUT_BASE = os.path.join(os.path.expanduser("~"),
                            "Desktop", "temperatures t-mednet", "Banyuls")
@@ -86,9 +90,23 @@ def _parse_hobo_direct(path):
         return pd.Series(dtype=float)
     fecha_col  = fecha_cols[0]
     tiempo_col = tiempo_cols[0]
-    # Parse datetime — handle both 2-digit and 4-digit year
+    # Parse datetime. HOBOware exporta mm/dd/aa; con dayfirst=True los días 1–12 salían con día y mes
+    # intercambiados. Se prueba cada formato y se acepta el que lee todas las filas en orden creciente.
     dt_str = df_raw[fecha_col].str.strip() + ' ' + df_raw[tiempo_col].str.strip()
-    dt = pd.to_datetime(dt_str, dayfirst=True, errors='coerce')
+    dt = None
+    for fmt in ('%m/%d/%y %H:%M:%S', '%m/%d/%Y %H:%M:%S', '%d/%m/%y %H:%M:%S', '%d/%m/%Y %H:%M:%S'):
+        cand = pd.to_datetime(dt_str, format=fmt, errors='coerce')
+        if cand.notna().mean() > 0.99 and cand.dropna().is_monotonic_increasing:
+            dt = cand
+            break
+    if dt is None:
+        print(f"  [direct parse] formato de fecha no reconocido en {os.path.basename(path)}")
+        return pd.Series(dtype=float)
+    # Hora local del export ("Tiempo, GMT+02:00") → UTC, igual que DataManager con el resto de profundidades
+    m_gmt = _re.search(r'GMT\s*([+-])(\d{1,2}):?(\d{2})?', tiempo_col)
+    if m_gmt:
+        sign = 1 if m_gmt.group(1) == '+' else -1
+        dt = dt - sign * pd.Timedelta(hours=int(m_gmt.group(2)), minutes=int(m_gmt.group(3) or 0))
     vals = pd.to_numeric(df_raw[temp_col], errors='coerce')
     s = pd.Series(vals.values, index=dt, name='T')
     s = s[s.index.notna()]
@@ -111,12 +129,8 @@ def _parse_hobo_direct(path):
     s[s < -5]  = np.nan
     s[s > 40]  = np.nan
 
-    # Rolling median spike filter: flag values more than 2°C from 24-hour rolling median
-    if s.notna().sum() > 48:
-        roll_med = s.rolling(window=24, center=True, min_periods=6).median()
-        spike = (s - roll_med).abs() > 2.0
-        s[spike] = np.nan
-
+    # Sin filtro de picos: a 5 m las entradas de agua fría (tramontana) bajan 3–4 °C en pocas horas y el filtro
+    # (> 2 °C de la mediana de 24 h) borraba datos reales. Los sensores fuera del agua los detecta temperature_qc.
     return s.sort_index()
 
 def load_hobo_dir(folder):
@@ -160,23 +174,9 @@ def load_hobo_dir(folder):
     return df_all
 
 def read_database_t_zip(zip_path):
-    tmp = os.path.join(os.environ['TEMP'], '_banyuls_hist_extract')
-    os.makedirs(tmp, exist_ok=True)
-    with zipfile.ZipFile(zip_path, 'r') as zf:
-        zf.extractall(tmp)
-        txt_name = [f for f in zf.namelist() if f.endswith('.txt')][0]
-    df = pd.read_csv(os.path.join(tmp, txt_name), sep='\t',
-                     dtype={'Date': str, 'Time': str})
-    dt = pd.to_datetime(df['Date'] + ' ' + df['Time'],
-                        format='%d/%m/%Y %H:%M:%S', errors='coerce')
-    df['datetime'] = dt
-    df = df.dropna(subset=['datetime']).set_index('datetime').sort_index()
-    dcols = [c for c in df.columns if c not in ('Date', 'Time')
-             and c.strip().lstrip('-').isdigit()]
-    df = df[dcols]
-    df.columns = [str(int(float(c))) for c in dcols]
-    shutil.rmtree(tmp, ignore_errors=True)
-    return df
+    # Lector tolerante (core/database_t.py): las horas mal escritas del histórico ("0:00:010") se perdían
+    from database_t import read_database_t
+    return read_database_t(zip_path)
 
 # ── 1. Load data ──────────────────────────────────────────────────────────────
 print("Cargando Database_T historico...")
@@ -185,8 +185,11 @@ HIST_START_YEAR = df_hist.index.year.min()
 print(f"  {df_hist.index[0]} --> {df_hist.index[-1]}  ({len(df_hist)} filas)")
 print(f"  Profundidades: {list(df_hist.columns)}")
 
-print("\nCargando HOBO campaña actual...")
-df_hobo = load_hobo_dir(HOBO_DIR)
+print("\nCargando HOBO de las campañas nuevas...")
+_campaigns = [d for d in (load_hobo_dir(h) for h in HOBO_DIRS) if not d.empty]
+df_hobo = pd.concat(_campaigns).sort_index() if _campaigns else pd.DataFrame()
+if not df_hobo.empty:
+    df_hobo = df_hobo[~df_hobo.index.duplicated(keep='last')]
 if not df_hobo.empty:
     print(f"  {df_hobo.index[0]} --> {df_hobo.index[-1]}  ({len(df_hobo)} filas)")
     print(f"  Profundidades: {sorted(df_hobo.columns.tolist(), key=int)}")
@@ -203,6 +206,12 @@ df_full = pd.concat(
     axis=0).sort_index()
 df_full = df_full[~df_full.index.duplicated(keep='last')].sort_index()
 df_full = df_full[all_depth_cols]
+
+# ── Control de calidad: exclusiones revisadas (qc_exclusions.csv) y alarmas > 32 °C / < 5 °C / inversión ──
+from temperature_qc import DEFAULT_EXCLUSIONS, apply_exclusions, load_exclusions, run_qc
+df_full = run_qc(df_full, SITE_NAME, SITE_CODE)
+df_hist, _ = apply_exclusions(df_hist.apply(pd.to_numeric, errors='coerce'),
+                              load_exclusions(DEFAULT_EXCLUSIONS, SITE_CODE), 'histórico')
 print(f"\nDataset completo: {df_full.index[0]} --> {df_full.index[-1]}  "
       f"({len(df_full)} filas, profundidades {all_depth_cols})")
 
@@ -561,6 +570,10 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
     if jas_yr.empty:
         print(f"  [thresh]   Sin datos JAS {target_year} — omitido")
         return
+    _missing = [m for m in (7, 8, 9) if m not in set(jas_yr.dropna(how='all').index.month)]
+    if _missing:
+        print(f"  [thresh]   JAS {target_year} incompleto (faltan los meses {_missing}) — omitido")
+        return
 
     all_depths_t = [d for d in all_depths_t if d.strip().lstrip('-').isdigit()]
     depths_int_t = np.array([int(d) for d in all_depths_t])
@@ -640,11 +653,11 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
             mask = ~np.isnan(ndays_arr)
             if mask.any():
                 ax.plot(ndays_arr[mask], dep_arr[mask],
-                        marker=mk, color=c, linestyle=ls)
+                        marker=mk, color=c, linestyle=ls, label=yr)
 
         box = ax.get_position()
         ax.set_position([box.x0, box.y0, box.width * 0.8, box.height])
-        ax.legend(all_years_t, title='Year', loc='center left',
+        ax.legend(title='Year', loc='center left',
                   bbox_to_anchor=(1, 0.5), fontsize=7)
         ax.set(ylabel='Depth (m)',
                title=f'{SITE_NAME}  Summer (JAS) days >= {thr}C  {target_year}')
@@ -686,7 +699,7 @@ for year in [2025, 2026]:
     plot_annual_T_cycle(df_year, str(year), out_dir, hist_df=df_hist)
     plot_anomaly(df_year, str(year), out_dir, hist_df=df_hist)
     plot_stratification(df_year, str(year), out_dir)
-    plot_thresholds(df_year, str(year), out_dir, hist_df=df_hist)
+    plot_thresholds(df_year, str(year), out_dir, hist_df=df_full)
 
     # ── Rename to T-MEDNet convention ─────────────────────────────────────────
     today_rename = pd.Timestamp.now().strftime('%Y-%m-%d')

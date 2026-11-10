@@ -78,6 +78,10 @@ df_all.columns = depth_strs_insitu
 df_all.index = pd.to_datetime(df_all.index)
 df_all = df_all.sort_index()
 
+# ── Control de calidad: exclusiones revisadas (qc_exclusions.csv) y alarmas > 32 °C / < 5 °C / inversión ──
+from temperature_qc import DEFAULT_EXCLUSIONS, apply_exclusions, load_exclusions, run_qc
+df_all = run_qc(df_all, SITE_NAME, SITE_CODE)
+
 # ── Integrate Copernicus SST as depth 0m ──────────────────────────────────────
 SST_CSV = r"C:\Users\jahan\AppData\Local\Temp\hobo_export\capraia_sst_copernicus.csv"
 if os.path.exists(SST_CSV):

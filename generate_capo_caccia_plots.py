@@ -150,6 +150,12 @@ df_full = pd.concat(
     axis=0).sort_index()
 df_full = df_full[~df_full.index.duplicated(keep='last')].sort_index()
 df_full = df_full[all_depth_cols]
+
+# ── Control de calidad: exclusiones revisadas (qc_exclusions.csv) y alarmas > 32 °C / < 5 °C / inversión ──
+from temperature_qc import DEFAULT_EXCLUSIONS, apply_exclusions, load_exclusions, run_qc
+df_full = run_qc(df_full, SITE_NAME, SITE_CODE)
+df_hist, _ = apply_exclusions(df_hist.apply(pd.to_numeric, errors='coerce'),
+                              load_exclusions(DEFAULT_EXCLUSIONS, SITE_CODE), 'histórico')
 print(f"\nDataset completo: {df_full.index[0]} --> {df_full.index[-1]}  "
       f"({len(df_full)} filas, profundidades {all_depth_cols})")
 
@@ -469,6 +475,10 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
     if jas_yr.empty:
         print(f"  [thresh]   Sin datos JAS {target_year} -- omitido")
         return
+    _missing = [m for m in (7, 8, 9) if m not in set(jas_yr.dropna(how='all').index.month)]
+    if _missing:
+        print(f"  [thresh]   JAS {target_year} incompleto (faltan los meses {_missing}) — omitido")
+        return
 
     all_depths_t = [d for d in all_depths_t if d.strip().lstrip('-').isdigit()]
     depths_int_t = np.array([int(d) for d in all_depths_t])
@@ -538,11 +548,11 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
             mask = ~np.isnan(ndays_arr)
             if mask.any():
                 ax.plot(ndays_arr[mask], dep_arr[mask],
-                        marker=mk, color=c, linestyle=ls)
+                        marker=mk, color=c, linestyle=ls, label=yr)
 
         box = ax.get_position()
         ax.set_position([box.x0, box.y0, box.width * 0.8, box.height])
-        ax.legend(all_years_t, title='Year', loc='center left',
+        ax.legend(title='Year', loc='center left',
                   bbox_to_anchor=(1, 0.5), fontsize=7)
         ax.set(ylabel='Depth (m)',
                title=f'{SITE_NAME}  Summer (JAS) days >= {thr}C  {target_year}')
@@ -577,7 +587,7 @@ for year in [2024, 2025]:
     plot_annual_T_cycle(df_year, str(year), out_dir, hist_df=df_hist)
     plot_anomaly(df_year, str(year), out_dir, hist_df=df_hist)
     plot_stratification(df_year, str(year), out_dir)
-    plot_thresholds(df_year, str(year), out_dir, hist_df=df_hist)
+    plot_thresholds(df_year, str(year), out_dir, hist_df=df_full)
 
 
 # =============================================================================
