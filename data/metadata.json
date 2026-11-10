@@ -168,6 +168,18 @@
       "end_year": "2018",
       "institution": "Parc National d Port-Cros"
     },
+    "83": {
+      "lat": "43.15000",
+      "long": "6.61660",
+      "site_number": "83",
+      "site_name": "Cap Lardier_(Port-Cros)",
+      "site_code": "83",
+      "eco_region": "W-MED",
+      "sub_basin": "Provence",
+      "start_year": "2019",
+      "end_year": "2025",
+      "institution": "Parc National de Port-Cros"
+    },
     "15": {
       "lat": "43.20106",
       "long": "5.45188",
