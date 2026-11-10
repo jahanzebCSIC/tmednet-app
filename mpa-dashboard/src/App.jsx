@@ -1,21 +1,24 @@
 import { useState } from 'react'
-import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
 import MapPage from './pages/MapPage'
 import MPAsPage from './pages/MPAsPage'
 import Methodology from './pages/Methodology'
+import RankingsPage from './pages/RankingsPage'
+import TrendsPage from './pages/TrendsPage'
 import './App.css'
 
 const NAV = [
   { to: '/home',        label: 'Home' },
-  { to: '/map',         label: 'Mapa' },
-  { to: '/mpas',        label: 'AMPs' },
-  { to: '/methodology', label: 'Metodología' },
+  { to: '/map',         label: 'Map' },
+  { to: '/trends',      label: 'Year by year' },
+  { to: '/rankings',    label: 'Rankings' },
+  { to: '/mpas',        label: 'MPAs' },
+  { to: '/methodology', label: 'Methodology' },
 ]
 
 function Navbar() {
   const [open, setOpen] = useState(false)
-  const location = useLocation()
 
   // Close menu on navigation
   const close = () => setOpen(false)
@@ -44,7 +47,7 @@ function Navbar() {
         {/* Mobile hamburger */}
         <button className={`nav-hamburger${open ? ' open' : ''}`}
           onClick={() => setOpen(o => !o)}
-          aria-label="Menú">
+          aria-label="Menu">
           <span /><span /><span />
         </button>
       </div>
@@ -61,8 +64,11 @@ export default function App() {
           <Route path="/" element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Home />} />
           <Route path="/map" element={<MapPage />} />
+          <Route path="/trends" element={<TrendsPage />} />
+          <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/mpas" element={<MPAsPage />} />
           <Route path="/methodology" element={<Methodology />} />
+          <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </main>
     </div>
