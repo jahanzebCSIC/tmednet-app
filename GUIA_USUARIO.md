@@ -368,6 +368,25 @@ Estos archivos reemplazan a los anteriores — son la versión actualizada de la
 
 ## Errores frecuentes y cómo solucionarlos
 
+### ❌ `ALARMA QC` — `Detenido por alarmas de control de calidad`
+
+**Causa:** el script `generate_tmednet_plots.py` revisa los datos nuevos y el histórico antes de generar nada, y se detiene si encuentra:
+- temperaturas **por encima de 32 °C** o **por debajo de 5 °C**;
+- un sensor **más de 3 °C más caliente que todos los sensores menos profundos** a la misma hora (físicamente imposible bajo el agua).
+
+Casi siempre es un sensor fuera del agua: en cubierta al instalarlo o recuperarlo, o suelto durante la campaña.
+
+**Solución:**
+1. Mira la tabla de la alarma (profundidad, inicio, fin, valores) y compárala con las profundidades vecinas en la Database_T.
+2. Abre `qc_exclusions.csv` (en la carpeta del código) y añade una línea por episodio. El script imprime la plantilla:
+   ```
+   150,10,2022-05-28 09:00,2022-06-03 23:59,remove,sensor de 10 m fuera del agua
+   ```
+   `depth` puede ser una profundidad o `all`. Usa `remove` para borrar el periodo **completo** afectado (no solo las horas de la alarma) o `keep` si el valor es real.
+3. Vuelve a ejecutar el script. Las exclusiones se aplican también al histórico, de modo que la Database_T y el Excel quedan limpios.
+
+---
+
 ### ❌ `FileNotFoundError: ... Database_T_... .zip`
 
 **Causa:** el archivo `.zip` histórico no existe o tiene un nombre diferente al que está en el script.

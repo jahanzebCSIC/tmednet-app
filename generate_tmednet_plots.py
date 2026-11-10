@@ -69,6 +69,14 @@ if os.path.exists(_HIST_ZIP):
 
 DPI           = 150   # Resolución de las imágenes PNG (150 = web, 300 = publicación)
 
+# Control de calidad (core/temperature_qc.py). Las exclusiones revisadas de cada estación están en
+# qc_exclusions.csv; si quedan alarmas sin revisar, el script se detiene antes de generar ficheros.
+QC_TMAX          = 32.0   # alarma por encima de este valor (°C)
+QC_TMIN          = 5.0    # alarma por debajo de este valor (°C)
+QC_INVERSION     = 3.0    # alarma si un sensor supera en más de X °C a todos los menos profundos (fuera del agua)
+QC_STOP_ON_ALARM = True
+QC_EXCLUSIONS    = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'qc_exclusions.csv')
+
 # ══════════════════════════════════════════════════════════════════════════════
 
 plt.rc('legend', fontsize='medium')
@@ -129,6 +137,13 @@ df_all.columns = depth_strs_insitu
 df_all.index = pd.to_datetime(df_all.index)
 df_all = df_all.sort_index()
 
+# ── Control de calidad: exclusiones revisadas ─────────────────────────────────
+from temperature_qc import apply_exclusions, drop_reviewed, find_alarms, load_exclusions
+from database_t import read_database_t
+from temperature_qc import report as qc_report
+qc_excl = load_exclusions(QC_EXCLUSIONS, SITE_CODE)
+df_all, _ = apply_exclusions(df_all, qc_excl, 'datos nuevos')
+
 # ── Copernicus SST (profundidad 0 m) ──────────────────────────────────────────
 SST_CSV = os.path.join(TXT_DIR, f"{SITE_NAME.lower().replace(' ','_')}_sst_copernicus.csv")
 sst_ok  = False
@@ -188,18 +203,23 @@ print(f"  Profundidades: {depth_strs}")
 hist_df = None
 if HISTORICAL_DB and os.path.exists(HISTORICAL_DB):
     try:
-        _h = pd.read_csv(HISTORICAL_DB, sep='\t', dtype={'Date': str, 'Time': str})
-        _dt = pd.to_datetime(_h['Date'] + ' ' + _h['Time'],
-                             format='%d/%m/%Y %H:%M:%S', errors='coerce')
-        _h['datetime'] = _dt
-        _h = _h.dropna(subset=['datetime']).set_index('datetime').sort_index()
-        _dc = [c for c in _h.columns if c not in ('Date','Time') and c.strip().lstrip('-').isdigit()]
-        _h = _h[_dc]
-        _h.columns = [str(int(float(c))) for c in _dc]
-        hist_df = _h
+        hist_df = read_database_t(HISTORICAL_DB)   # lector tolerante (horas mal escritas del histórico)
         print(f"  Historico cargado para T-Cycle: {hist_df.index.year.min()}–{hist_df.index.year.max()}")
     except Exception as e:
         print(f"  Aviso: no se pudo cargar historico para T-Cycle — {e}")
+if hist_df is not None:
+    hist_df, _ = apply_exclusions(hist_df.apply(pd.to_numeric, errors='coerce'), qc_excl, 'histórico')
+
+# ── Control de calidad: alarmas (antes de generar gráficas y ficheros) ─────────
+_qc = pd.concat([find_alarms(f, QC_TMAX, QC_TMIN, QC_INVERSION)
+                 for f in ([df_all[insitu_cols]] + ([hist_df] if hist_df is not None else []))])
+_qc = drop_reviewed(_qc.drop_duplicates(['depth', 'type', 'start']).sort_values('start'), qc_excl)
+if len(_qc):
+    qc_report(_qc, SITE_NAME, SITE_CODE, QC_EXCLUSIONS)
+    if QC_STOP_ON_ALARM:
+        sys.exit("Detenido por alarmas de control de calidad (QC_STOP_ON_ALARM = True).")
+else:
+    print(f"  [QC] Sin alarmas (> {QC_TMAX:g} °C, < {QC_TMIN:g} °C, inversión > {QC_INVERSION:g} °C)")
 
 # ═════════════════════════════════════════════════════════════════════════════
 # Funciones de plot
@@ -432,13 +452,13 @@ def plot_thresholds(df, year, out_dir, hist_df=None):
             color  = 'tab:orange' if yr == years[-1] else colors[min(i, len(colors)-1)]
             ls     = lines[min(i, len(lines)-1)]
             mk     = markers[min(int_yr % 10, len(markers)-1)]
-            ax.plot(arr[:, 0], arr[:, 1], marker=mk, color=color, linestyle=ls)
+            ax.plot(arr[:, 0], arr[:, 1], marker=mk, color=color, linestyle=ls, label=yr)
 
         ax.invert_yaxis()
         ax.xaxis.tick_top()
         box = ax.get_position()
         ax.set_position([box.x0, box.y0, box.width * 0.8, box.height])
-        ax.legend(years, title='Year', loc='center left', bbox_to_anchor=(1, 0.5))
+        ax.legend(title='Year', loc='center left', bbox_to_anchor=(1, 0.5))
         ax.set(ylabel='Depth (m)',
                title=f'{SITE_NAME}  Summer (JAS) days >= {thr}C  {year}')
         ax.xaxis.grid(True, linestyle='dashed')
@@ -481,14 +501,7 @@ def plot_anomaly(df, year, out_dir):
 
     # Datos históricos para la climatología
     if HISTORICAL_DB and os.path.exists(HISTORICAL_DB):
-        hist = pd.read_csv(HISTORICAL_DB, sep='\t', dtype={'Date': str, 'Time': str})
-        dt_series = pd.to_datetime(hist['Date'] + ' ' + hist['Time'],
-                                   format='%d/%m/%Y %H:%M:%S', errors='coerce')
-        hist['datetime'] = dt_series
-        hist = hist.dropna(subset=['datetime'])
-        hist = hist.set_index('datetime')
-        hist.columns = [str(int(float(c))) if c not in ('Date','Time') else c
-                        for c in hist.columns]
+        hist = read_database_t(HISTORICAL_DB)
         first_year = hist.index.year.min()
         print(f"  [anomaly]         Usando historico {first_year}--{target_year-1}")
         use_hist = True
@@ -651,16 +664,36 @@ for year in years_in_data:
 
 print(f"\n{'-'*60}")
 df_insitu = df_all[insitu_cols].copy()
-t0_all, t1_all = df_insitu.index[0], df_insitu.index[-1]
+
+# ── Fusionar histórico para salidas acumulativas (Database_T + Excel) ──────────
+if HISTORICAL_DB and os.path.exists(HISTORICAL_DB):
+    _h = read_database_t(HISTORICAL_DB)
+    # Todas las profundidades del histórico y de los datos nuevos (antes se descartaban las que no venían
+    # en la campaña nueva, y con ellas su serie histórica)
+    out_cols = sorted(set(_h.columns) | set(insitu_cols), key=float)
+    _h = _h.reindex(columns=out_cols)
+    df_insitu = df_insitu.reindex(columns=out_cols)
+    # Eliminar cualquier solapamiento con los datos nuevos
+    _h = _h[_h.index < df_insitu.index[0]]
+    _h, _ = apply_exclusions(_h.apply(pd.to_numeric, errors='coerce'), qc_excl, 'histórico (Database_T + Excel)')
+    df_insitu_full = pd.concat([_h, df_insitu]).sort_index()
+    print(f"  Histórico fusionado: {_h.index[0]} – {_h.index[-1]}  +  nuevos: {df_insitu.index[0]} – {df_insitu.index[-1]}")
+else:
+    df_insitu_full = df_insitu
+    out_cols = insitu_cols
+    print("  Sin histórico — Database_T solo con datos nuevos")
+
+t0_all = df_insitu_full.index[0]
+t1_all = df_insitu_full.index[-1]
 date_range = f"{t0_all.strftime('%Y%m')}-{t1_all.strftime('%Y%m')}"
 today_str  = pd.Timestamp.now().strftime('%Y-%m-%d')
 
 # .txt
 txt_name = f"{SITE_CODE}_Database_T_{SITE_NAME}_{date_range}_{today_str}.txt"
 txt_path = os.path.join(OUTPUT_BASE, txt_name)
-df_db = df_insitu.copy()
-df_db.insert(0, 'Date', df_insitu.index.strftime('%d/%m/%Y'))
-df_db.insert(1, 'Time', df_insitu.index.strftime('%H:%M:%S'))
+df_db = df_insitu_full.copy()
+df_db.insert(0, 'Date', df_insitu_full.index.strftime('%d/%m/%Y'))
+df_db.insert(1, 'Time', df_insitu_full.index.strftime('%H:%M:%S'))
 df_db.to_csv(txt_path, sep='\t', index=False, float_format='%.3f')
 print(f"  [Database_T .txt] {txt_name}  ({os.path.getsize(txt_path)//1024} KB)")
 
@@ -676,32 +709,32 @@ print(f"  [Database_T .zip] {zip_name}  ({os.path.getsize(zip_path)//1024} KB)  
 # Excel Stat Report
 # ═════════════════════════════════════════════════════════════════════════════
 
-df_ex       = df_insitu.copy()
-df_ex_date  = pd.to_datetime(df_insitu.index.strftime('%Y-%m-%d'))
-ex_month    = df_insitu.index.month
-ex_year     = df_insitu.index.year
-df_season   = df_insitu[df_insitu.index.month.isin([7, 8, 9])]
+df_ex       = df_insitu_full.copy()
+df_ex_date  = pd.to_datetime(df_insitu_full.index.strftime('%Y-%m-%d'))
+ex_month    = df_insitu_full.index.month
+ex_year     = df_insitu_full.index.year
+df_season   = df_insitu_full[df_insitu_full.index.month.isin([7, 8, 9])]
 s_month     = df_season.index.month
 s_year      = df_season.index.year
 
 daily_p, monthly_p, seasonal_p = [], [], []
 
-for col in insitu_cols:
+for col in out_cols:
     depth = int(col)
 
-    agg_d = df_insitu.groupby(df_ex_date)[col].agg(['count','mean','std','max','min']).round(3)
+    agg_d = df_ex.groupby(df_ex_date)[col].agg(['count','mean','std','max','min']).round(3)
     agg_d.columns = ['N','mean','std','max','min']
     agg_d = agg_d.reset_index().rename(columns={'index':'date'})
     agg_d['depth(m)'] = depth
     daily_p.append(agg_d[['date','depth(m)','N','mean','std','max','min']])
 
-    agg_m = df_insitu.groupby([ex_year, ex_month])[col].agg(['count','mean','std','max','min']).round(3)
+    agg_m = df_ex.groupby([ex_year, ex_month])[col].agg(['count','mean','std','max','min']).round(3)
     agg_m.columns = ['N','mean','std','max','min']
     agg_m = agg_m.reset_index(); agg_m.columns = ['year','month','N','mean','std','max','min']
     agg_m['depth(m)'] = depth
     for thr in [24, 25, 26]:
         agg_m[f'Ndays>={thr}'] = np.round(
-            (df_insitu[col] >= thr).astype(int)
+            (df_ex[col] >= thr).astype(int)
             .groupby([ex_year, ex_month]).sum().values / 24)
     monthly_p.append(agg_m[['year','month','depth(m)','N','mean','std','max','min',
                               'Ndays>=24','Ndays>=25','Ndays>=26']])
