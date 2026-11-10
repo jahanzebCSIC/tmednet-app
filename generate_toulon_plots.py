@@ -3,13 +3,14 @@ Generates all T-MEDNet plots for Toulon / Cap Sicié (site 38):
   T-Cycle, Anomaly, Stratification, Thresholds 23-27°C  (per year)
   Database_T .zip  +  Stat_Report .xlsx  (merged full history)
 
-Data sources:
-  Historical DB:   Toulon_(Cap Sicié)/Database_T_38_Cap Sicié_201401-202605_...zip
-  HOBO campaign:   Toulon_(Cap Sicié)/Procesados  (Jul 3 – Sep 3 2026, depths 5-50 m)
+Data sources (ver GAP_FILL en Config):
+  Campaña normal:  Database_T histórico + HOBO de la campaña nueva (posterior al histórico)
+  Relleno huecos:  Database_T del 28-10-2026 + .hobo antiguos del admin que nunca se integraron
+                   (Downloads/Toulon_(Cap Sicié)_huecos/…); salida en Cap Sicie/relleno_huecos/
 
 Output:  Desktop/temperatures t-mednet/Cap Sicie/
-           2025/  -->  T-Cycle, anomaly, stratification, thresholds 23-27°C
-           2026/  -->  T-Cycle, anomaly, stratification, thresholds 23-27°C
+           <year>/  -->  T-Cycle, anomaly, stratification, thresholds 23-27°C
+                         (only the years covered by the HOBO campaign)
            Database_T_38_Cap_Sicie_..._<date>.zip
            38_Stat_Report_Cap_Sicie_..._<date>.xlsx
 """
@@ -34,12 +35,35 @@ SITE_NAME   = "Cap Sicié"
 SITE_CODE   = 38
 MHW_CLIM_START = 2015
 MHW_CLIM_END   = 2022
-HIST_ZIP    = r"C:\Users\jahan\Desktop\Tmednet datos\Toulon_(Cap Sicié)\Database_T_38_Cap Sicié_201401-202605_2026-06-28_2026-07-28.zip"
-HOBO_DIR    = r"C:\Users\jahan\Desktop\Tmednet datos\Toulon_(Cap Sicié)\Procesados"
 LAT, LON    = 43.073, 5.854
 OUTPUT_BASE = os.path.join(os.path.expanduser("~"),
                            "Desktop", "temperatures t-mednet", "Cap Sicie")
 SST_CSV     = os.path.join(OUTPUT_BASE, "toulon_sst_copernicus.csv")
+
+# GAP_FILL = True  → los .txt de HOBO_DIR son .hobo antiguos que nunca entraron en el histórico:
+#   solo rellenan horas VACÍAS (el histórico manda), se recortan las horas de puesta/recogida,
+#   se regeneran solo los años que ganan datos y todo va a OUTPUT_RUN (carpeta aparte para subir).
+# GAP_FILL = False → campaña nueva normal (posterior al histórico), como hasta ahora.
+GAP_FILL    = True
+if GAP_FILL:
+    # 1.ª tanda (6-11-2026): Database_T del 28-10 + .hobo del admin nunca integrados → relleno_huecos/
+    # 2.ª tanda (9-11-2026): Database_T del 6-11 + ficheros enviados por Stéphane (2021 abr-jun,
+    #   2024 sep-oct 14 y 5 m oct-dic) → relleno_huecos_2026-11-09/
+    # 3.ª tanda (9-11-2026, tarde): Database_T de la 2.ª tanda + relève_150421 de Stéphane
+    #   (2021, 17 feb – 15 abr) → relleno_huecos_2026-11-09_b/
+    HIST_ZIP   = os.path.join(OUTPUT_BASE, "relleno_huecos_2026-11-09",
+                              "Database_T_38_Cap Sicié_201401-202610_2026-11-09.zip")
+    HOBO_DIR   = [r"C:\Users\jahan\Downloads\Toulon_(Cap Sicié)_Stephane_2026-11-09\relève_150421\procesados"]
+    OUTPUT_RUN = os.path.join(OUTPUT_BASE, "relleno_huecos_2026-11-09_b")
+else:
+    HIST_ZIP   = r"C:\Users\jahan\Downloads\Toulon_(Cap Sicié)_v2\procesados\Database_T_38_Cap Sicié_201401-202609_2026-10-02_2026-10-01 (1).zip"
+    HOBO_DIR   = r"C:\Users\jahan\Downloads\Toulon_(Cap Sicié)_v2\procesados"
+    OUTPUT_RUN = OUTPUT_BASE
+# Comprobaciones: re-pintar con otra Database_T / otra carpeta sin tocar la configuración de arriba
+HIST_ZIP   = os.environ.get('TOULON_HIST_ZIP', HIST_ZIP)
+HOBO_DIR   = os.environ['TOULON_HOBO_DIR'].split(';') if os.environ.get('TOULON_HOBO_DIR') else HOBO_DIR
+OUTPUT_RUN = os.environ.get('TOULON_OUT', OUTPUT_RUN)
+EDGE_JUMP_C = 1.5   # °C: hora de borde que se aparta así de la mediana de las 6 h vecinas = fuera del agua
 DPI         = 150
 
 # ASCII version of site name for filenames (strips accent from é)
@@ -69,43 +93,68 @@ class _L:
 
 _HOBO_PAT = _re.compile(r'^\d+_\d{8}-\d{2}_\d{8}-\d{2}_\d+\.txt$')
 
+def _trim_edges(df, t0, t1):
+    """Relleno de huecos: quita la hora de puesta y la de recogida y, mientras la hora del
+    borde se aparte > EDGE_JUMP_C de la mediana de las 6 h vecinas, sigue recortando
+    (lecturas en cubierta / subiendo el logger)."""
+    df = df.loc[(df.index >= t0 + pd.Timedelta('1h')) & (df.index <= t1 - pd.Timedelta('1h'))]
+    s = pd.to_numeric(df.iloc[:, 0], errors='coerce')
+    h = s.groupby(pd.to_datetime(s.index).floor('h')).mean().dropna()
+    lo, hi = 0, len(h)
+    while hi - lo > 13 and abs(h.iloc[lo] - h.iloc[lo+1:lo+7].median()) > EDGE_JUMP_C:
+        lo += 1
+    while hi - lo > 13 and abs(h.iloc[hi-1] - h.iloc[hi-7:hi-1].median()) > EDGE_JUMP_C:
+        hi -= 1
+    if lo or hi < len(h):
+        print(f"    recorte de borde: {lo} h al inicio, {len(h)-hi} h al final")
+    if hi - lo <= 0:
+        return df.iloc[0:0]
+    keep_from, keep_to = h.index[lo], h.index[hi-1] + pd.Timedelta('59min')
+    ts = pd.to_datetime(df.index)
+    return df.loc[(ts >= keep_from) & (ts <= keep_to)]
+
 def load_hobo_dir(folder):
-    dm = DataManager(_C(), [])
-    txts = tuple(sorted([
-        os.path.join(folder, f).replace('\\', '/')
-        for f in os.listdir(folder) if f.endswith('.txt') and _HOBO_PAT.match(f)
-    ]))
-    if not txts:
+    folders = [folder] if isinstance(folder, str) else [f for f in folder if os.path.isdir(f)]
+    mdata = []
+    for fd in folders:   # DataManager guarda UNA sola carpeta: una instancia por carpeta
+        txts = tuple(sorted([
+            os.path.join(fd, f).replace('\\', '/')
+            for f in os.listdir(fd) if f.endswith('.txt') and _HOBO_PAT.match(f)
+        ]))
+        if not txts:
+            continue
+        dm = DataManager(_C(), [])
+        lister = _L()
+        dm.openfile(txts, _TB(), lister)
+        dm.files = lister._i; dm.newfiles = len(dm.files); dm.load_data()
+        mdata.extend(dm.mdata)
+    if not mdata:
         return pd.DataFrame()
-    lister = _L()
-    dm.openfile(txts, _TB(), lister)
-    dm.files = lister._i; dm.newfiles = len(dm.files); dm.load_data()
-    for dat in dm.mdata:
+    for dat in mdata:
         t0, t1 = dat['datainici'], dat['datafin']
         dat['df'] = dat['df'].loc[(dat['df'].index >= t0) & (dat['df'].index <= t1)]
-    df_all, depths_int, _ = dm.list_to_df()
-    df_all.columns = [str(int(d)) for d in depths_int]
-    df_all.index = pd.to_datetime(df_all.index)
+        if GAP_FILL:
+            print(f"  {int(dat['depth']):>2} m  {t0:%Y-%m-%d %H}h → {t1:%Y-%m-%d %H}h")
+            dat['df'] = _trim_edges(dat['df'], t0, t1)
+    # Una columna por profundidad. dm.list_to_df() hace merge por columnas y, con varios
+    # ficheros de la misma profundidad (relleno de huecos), duplicaría columnas (5_x, 5_y).
+    cols = {}
+    for dat in mdata:
+        if not len(dat['df']):
+            continue
+        d = str(int(dat['depth']))
+        s = pd.Series(pd.to_numeric(dat['df'].iloc[:, 0], errors='coerce').values,
+                      index=pd.to_datetime(dat['df'].index))
+        s = s[~s.index.duplicated(keep='first')]
+        s = s.mask((s < -50) | (s > 50))
+        cols[d] = s if d not in cols else cols[d].combine_first(s)
+    df_all = pd.DataFrame(cols)
     return df_all.sort_index()
 
 def read_database_t_zip(zip_path):
-    tmp = os.path.join(os.environ['TEMP'], '_toulon_hist_extract')
-    os.makedirs(tmp, exist_ok=True)
-    with zipfile.ZipFile(zip_path, 'r') as zf:
-        zf.extractall(tmp)
-        txt_name = [f for f in zf.namelist() if f.endswith('.txt')][0]
-    df = pd.read_csv(os.path.join(tmp, txt_name), sep='\t',
-                     dtype={'Date': str, 'Time': str})
-    dt = pd.to_datetime(df['Date'] + ' ' + df['Time'],
-                        format='%d/%m/%Y %H:%M:%S', errors='coerce')
-    df['datetime'] = dt
-    df = df.dropna(subset=['datetime']).set_index('datetime').sort_index()
-    dcols = [c for c in df.columns if c not in ('Date','Time')
-             and c.strip().lstrip('-').isdigit()]
-    df = df[dcols]
-    df.columns = [str(int(float(c))) for c in dcols]
-    shutil.rmtree(tmp, ignore_errors=True)
-    return df
+    # Lector tolerante (core/database_t.py): las horas mal escritas del histórico ("0:00:010") se perdían
+    from database_t import read_database_t
+    return read_database_t(zip_path)
 
 # ── 1. Load data ──────────────────────────────────────────────────────────────
 print("Cargando Database_T historico...")
@@ -116,6 +165,11 @@ print(f"  Profundidades: {list(df_hist.columns)}")
 
 print("\nCargando HOBO campaña actual...")
 df_hobo = load_hobo_dir(HOBO_DIR)
+
+# Los HOBO de Cap Sicié registran cada 30 min; la Database_T y el Stat_Report
+# (días >= umbral = horas / 24) son horarios → todo a medias horarias.
+df_hist = df_hist.resample('h').mean().dropna(how='all')
+df_hobo = df_hobo.resample('h').mean().dropna(how='all')
 print(f"  {df_hobo.index[0]} --> {df_hobo.index[-1]}  ({len(df_hobo)} filas)")
 print(f"  Profundidades: {sorted(df_hobo.columns.tolist(), key=int)}")
 
@@ -123,25 +177,61 @@ print(f"  Profundidades: {sorted(df_hobo.columns.tolist(), key=int)}")
 all_depth_cols = sorted(
     {c for src in [df_hist, df_hobo] for c in src.columns},
     key=int)
-df_full = pd.concat(
-    [src[[c for c in all_depth_cols if c in src.columns]]
-     for src in [df_hist, df_hobo] if not src.empty],
-    axis=0).sort_index()
-df_full = df_full[~df_full.index.duplicated(keep='last')].sort_index()
-df_full = df_full[all_depth_cols]
+if GAP_FILL:
+    # El histórico manda: los .hobo recuperados solo ocupan horas vacías
+    df_hist = df_hist.apply(pd.to_numeric, errors='coerce')
+    hist_on_hobo = df_hist.reindex(index=df_hobo.index, columns=df_hobo.columns)
+    df_fill = df_hobo.where(hist_on_hobo.isna()).dropna(how='all')
+    df_full = df_hist.combine_first(df_fill)[all_depth_cols].sort_index()
+    print("\nHoras rellenadas por año y profundidad (solo donde el histórico estaba vacío):")
+    print(df_fill.notna().groupby(df_fill.index.year).sum()
+              .reindex(columns=all_depth_cols, fill_value=0).to_string())
+    YEARS_TO_PLOT = sorted(set(df_fill.index.year))
+else:
+    df_full = pd.concat(
+        [src[[c for c in all_depth_cols if c in src.columns]]
+         for src in [df_hist, df_hobo] if not src.empty],
+        axis=0).sort_index()
+    df_full = df_full[~df_full.index.duplicated(keep='last')].sort_index()
+    df_full = df_full[all_depth_cols]
+    YEARS_TO_PLOT = sorted(set(df_hobo.index.year))
+# `python generate_toulon_plots.py 2024 [...]` → solo las gráficas de esos años (sin Database_T ni Stat_Report),
+# p. ej. para rehacer un año cuyas gráficas publicadas se quedaron antiguas
+CLI_YEARS = [int(a) for a in sys.argv[1:] if a.isdigit()]
+if CLI_YEARS:
+    YEARS_TO_PLOT = CLI_YEARS
+print(f"\nAños a regenerar: {YEARS_TO_PLOT}")
+
+# ── Control de calidad: exclusiones revisadas (qc_exclusions.csv) y alarmas > 32 °C / < 5 °C / inversión ──
+from temperature_qc import DEFAULT_EXCLUSIONS, apply_exclusions, load_exclusions, run_qc
+df_full = run_qc(df_full, SITE_NAME, SITE_CODE)
+df_hist, _ = apply_exclusions(df_hist.apply(pd.to_numeric, errors='coerce'),
+                              load_exclusions(DEFAULT_EXCLUSIONS, SITE_CODE), 'histórico')
+if GAP_FILL:
+    # La climatología (años < año objetivo) debe incluir también los años ya rellenados
+    df_hist = df_full.copy()
 print(f"\nDataset completo: {df_full.index[0]} --> {df_full.index[-1]}  "
       f"({len(df_full)} filas, profundidades {all_depth_cols})")
 
 os.makedirs(OUTPUT_BASE, exist_ok=True)
+os.makedirs(OUTPUT_RUN, exist_ok=True)
 
 # ── 3. Copernicus SST (0 m) for stratification ────────────────────────────────
 sst_series = None
+sst_cached = None   # copia del CSV: si la nueva descarga falla, se usa esta
 if os.path.exists(SST_CSV):
     try:
         _s = pd.read_csv(SST_CSV, index_col=0, parse_dates=True)
         _s.index = pd.to_datetime(_s.index).tz_localize(None)
-        sst_series = _s.iloc[:, 0]
+        sst_series = sst_cached = _s.iloc[:, 0]
         print(f"\nSST Copernicus cargada desde CSV: {len(sst_series)} días")
+        if sst_series.index.max() < df_full.index.max().normalize() - pd.Timedelta(days=1):
+            print(f"  El CSV acaba el {sst_series.index.max():%Y-%m-%d}: se vuelve a descargar")
+            sst_series = None
+        elif sst_series.index.min() > pd.Timestamp(f"{min(YEARS_TO_PLOT)}-05-01"):
+            print(f"  El CSV empieza el {sst_series.index.min():%Y-%m-%d} y hay que pintar "
+                  f"{min(YEARS_TO_PLOT)}: se vuelve a descargar")
+            sst_series = None
     except Exception as e:
         print(f"\nAviso: no se pudo leer SST CSV — {e}")
 
@@ -154,7 +244,8 @@ if sst_series is None:
             variables=["analysed_sst"],
             minimum_longitude=LON - 0.4, maximum_longitude=LON + 0.4,
             minimum_latitude=LAT - 0.4,  maximum_latitude=LAT + 0.4,
-            start_datetime="2025-01-01", end_datetime="2026-10-01",
+            start_datetime=f"{min(min(YEARS_TO_PLOT), 2025)}-01-01",
+            end_datetime=df_full.index.max().strftime('%Y-%m-%d'),
         )
         # Snap to nearest non-land-masked pixel
         sst_grid = ds["analysed_sst"]
@@ -173,10 +264,17 @@ if sst_series is None:
             sst_series = sst_series - 273.15
         sst_series.index = pd.to_datetime(sst_series.index).tz_localize(None)
         sst_series = sst_series.dropna()
+        if sst_cached is not None:   # no perder días que ya teníamos
+            sst_series = sst_series.combine_first(sst_cached)
         sst_series.to_csv(SST_CSV, header=True)
-        print(f"  Descargada y guardada: {len(sst_series)} días")
+        print(f"  Descargada y guardada: {len(sst_series)} días "
+              f"({sst_series.index.min():%Y-%m-%d} → {sst_series.index.max():%Y-%m-%d})")
     except Exception as e:
         print(f"  SST no disponible: {e}")
+        sst_series = sst_cached
+        if sst_cached is not None:
+            print(f"  Se usa la copia guardada ({sst_cached.index.min():%Y-%m-%d} → "
+                  f"{sst_cached.index.max():%Y-%m-%d})")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -458,6 +556,10 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
     if jas_yr.empty:
         print(f"  [thresh]   Sin datos JAS {target_year} — omitido")
         return
+    _missing = [m for m in (7, 8, 9) if m not in set(jas_yr.dropna(how='all').index.month)]
+    if _missing:
+        print(f"  [thresh]   JAS {target_year} incompleto (faltan los meses {_missing}) — omitido")
+        return
 
     all_depths_t = [d for d in all_depths_t if d.strip().lstrip('-').isdigit()]
     depths_int_t = np.array([int(d) for d in all_depths_t])
@@ -527,11 +629,11 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
             mask = ~np.isnan(ndays_arr)
             if mask.any():
                 ax.plot(ndays_arr[mask], dep_arr[mask],
-                        marker=mk, color=c, linestyle=ls)
+                        marker=mk, color=c, linestyle=ls, label=yr)
 
         box = ax.get_position()
         ax.set_position([box.x0, box.y0, box.width * 0.8, box.height])
-        ax.legend(all_years_t, title='Year', loc='center left',
+        ax.legend(title='Year', loc='center left',
                   bbox_to_anchor=(1, 0.5), fontsize=7)
         ax.set(ylabel='Depth (m)',
                title=f'{SITE_NAME}  Summer (JAS) days >= {thr}C  {target_year}')
@@ -550,7 +652,7 @@ def plot_thresholds(df_year, year, out_dir, hist_df=None):
 # Generate plots per year
 # ══════════════════════════════════════════════════════════════════════════════
 
-for year in [2025, 2026]:
+for year in YEARS_TO_PLOT:
     df_year = df_full[df_full.index.year == year].copy()
     if df_year.empty:
         print(f"\nYear {year}: sin datos — omitido")
@@ -570,13 +672,13 @@ for year in [2025, 2026]:
     print(f"\n{'='*60}\nYear {year}: {t0y.strftime('%d %b %Y')} "
           f"--> {t1y.strftime('%d %b %Y')}  ({len(df_year)} filas)")
 
-    out_dir = os.path.join(OUTPUT_BASE, str(year))
+    out_dir = os.path.join(OUTPUT_RUN, str(year))
     os.makedirs(out_dir, exist_ok=True)
 
     plot_annual_T_cycle(df_year, str(year), out_dir, hist_df=df_hist)
     plot_anomaly(df_year, str(year), out_dir, hist_df=df_hist)
     plot_stratification(df_year, str(year), out_dir)
-    plot_thresholds(df_year, str(year), out_dir, hist_df=df_hist)
+    plot_thresholds(df_year, str(year), out_dir, hist_df=df_full)
 
     # ── Rename to T-MEDNet convention ─────────────────────────────────────────
     today_rename = pd.Timestamp.now().strftime('%Y-%m-%d')
@@ -609,16 +711,24 @@ for year in [2025, 2026]:
 # Database_T merged  (historical + HOBO)
 # ══════════════════════════════════════════════════════════════════════════════
 
+if CLI_YEARS:
+    print(f"\nSolo gráficas de {CLI_YEARS} (no se regeneran Database_T ni Stat_Report). En: {OUTPUT_RUN}")
+    sys.exit(0)
+
 print("\n" + "="*60)
 print("Generando Database_T y Stat_Report completos...")
 
 insitu_cols = [c for c in all_depth_cols if c != '0']
+# La Database_T se escribe con 3 decimales: el Stat_Report se calcula con ESOS mismos valores
+# (antes salía del df sin redondear → difs. de 0,001 °C con su propia Database_T en las medias
+# horarias de :00 y :30). Las filas que el QC deja vacías no se escriben.
+df_full = df_full.round(3).dropna(how='all')
 t0_all = df_full.index[0]; t1_all = df_full.index[-1]
 date_range = f"{t0_all.strftime('%Y%m')}-{t1_all.strftime('%Y%m')}"
 today_str  = pd.Timestamp.now().strftime('%Y-%m-%d')
 
 txt_name = f"{SITE_CODE}_Database_T_{SITE_NAME}_{date_range}_{today_str}.txt"
-txt_path = os.path.join(OUTPUT_BASE, txt_name)
+txt_path = os.path.join(OUTPUT_RUN, txt_name)
 df_db = df_full[insitu_cols].copy()
 df_db.insert(0, 'Date', df_full.index.strftime('%d/%m/%Y'))
 df_db.insert(1, 'Time', df_full.index.strftime('%H:%M:%S'))
@@ -626,7 +736,7 @@ df_db.to_csv(txt_path, sep='\t', index=False, float_format='%.3f')
 print(f"\n  [Database_T .txt]  {txt_name}  ({os.path.getsize(txt_path)//1024} KB)")
 
 zip_name = f"Database_T_{SITE_CODE}_{SITE_NAME}_{date_range}_{today_str}.zip"
-zip_path = os.path.join(OUTPUT_BASE, zip_name)
+zip_path = os.path.join(OUTPUT_RUN, zip_name)
 with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
     internal = f"Database_T_{SITE_CODE}_{SITE_NAME}_{date_range}_{today_str}.txt"
     zf.write(txt_path, arcname=internal)
@@ -763,7 +873,7 @@ df_mhw, df_mhw_max = _compute_mhw_sheets(dfexcel, MHW_CLIM_START, MHW_CLIM_END)
 print(f"  MHW events: {len(df_mhw)}")
 
 xl_name = f"{SITE_CODE}_Stat_Report_{SITE_NAME}_{date_range}_{today_str}.xlsx"
-xl_path = os.path.join(OUTPUT_BASE, xl_name)
+xl_path = os.path.join(OUTPUT_RUN, xl_name)
 with ExcelWriter(xl_path, engine='openpyxl') as writer:
     dfexcel.to_excel(writer,     sheet_name='Daily',             index=False)
     dfmonthly.to_excel(writer,   sheet_name='Monthly',           index=False)
@@ -778,4 +888,4 @@ with ExcelWriter(xl_path, engine='openpyxl') as writer:
     df_mhw_max.to_excel(writer,  sheet_name='MHW_MAX',           index=False)
 
 print(f"  [Excel]  {xl_name}  ({os.path.getsize(xl_path)//1024} KB)  <- t-outputs")
-print(f"\nHecho. Todo en: {OUTPUT_BASE}")
+print(f"\nHecho. Todo en: {OUTPUT_RUN}")
