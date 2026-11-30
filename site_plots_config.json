@@ -1,0 +1,276 @@
+{
+ "_nota": "Configuración de generate_site_plots.py. hist = Database_T publicado (copia del servidor del 30-11-2026); hobo = carpetas con los .txt de las campañas nuevas; mhw = periodo de referencia de las olas de calor (o null).",
+ "10": {
+  "name": "Mejean",
+  "file": "Mejean",
+  "lat": 43.32835,
+  "lon": 5.22447,
+  "mhw": [
+   2011,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/10_Mejean/t-outputs/Database_T_10_Mejean_201006-202501_2025-04-09.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/10/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Mejean/2026-11-30"
+ },
+ "43": {
+  "name": "Menorca Illa de l'Aire",
+  "file": "Menorca-Illa-Aire",
+  "lat": 39.79972,
+  "lon": 4.28833,
+  "mhw": [
+   2014,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/43_Menorca__Illa_de_l_aire/t-outputs/Database_T_43_Menorca-Illa-Aire_201405_202510_2025-10-23.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/43/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Menorca Illa de l'Aire/2026-11-30"
+ },
+ "44": {
+  "name": "Menorca Illa dels Porros",
+  "file": "Menorca-Illa-Porros",
+  "lat": 40.08861,
+  "lon": 4.0775,
+  "mhw": [
+   2014,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/44_Menorca__Illa_Porros_2/t-outputs/Database_T_44_Menorca-Illa-Porros_201401-202510_2025-10-23.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/44/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Menorca Illa dels Porros/2026-11-30"
+ },
+ "48": {
+  "name": "Portofino",
+  "file": "Portofino",
+  "lat": 44.31372,
+  "lon": 9.16584,
+  "mhw": [
+   2016,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/48_Portofino/t-outputs/Database_T_48_Portofino_201506-202411_2025-03-12.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/48/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Portofino/2026-11-30"
+ },
+ "16": {
+  "name": "Cassis",
+  "file": "Cassis",
+  "lat": 43.14567,
+  "lon": 5.5457,
+  "mhw": [
+   2011,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/16_Cassis__Cassidaigne/raw_data_pendiente/Database_T_16_Cassis_201006-202402_2024-06-18.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/16/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Cassis/2026-11-30"
+ },
+ "17": {
+  "name": "Planier-Veyron-Souquet",
+  "file": "Planier-Veyron-Souquet",
+  "lat": 43.20747,
+  "lon": 5.2525,
+  "mhw": [
+   2011,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/17_Marseille__Planier-Veyron/t-outputs/Database_T_17_Planier-Veyron-Souquet_201006_202302_2024-06-19.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/17/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Planier/2026-11-30"
+ },
+ "52": {
+  "name": "Figuier",
+  "file": "Figuier",
+  "lat": 43.2055,
+  "lon": 5.44617,
+  "mhw": [
+   2013,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/52_Marseille_Figuier/t-outputs/Database_T_52_Figuier_201202-202401_2024-06-19.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/52/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Figuier/2026-11-30"
+ },
+ "13": {
+  "name": "Marseille Riou",
+  "file": "Marseille-Riou",
+  "lat": 43.17196,
+  "lon": 5.38987,
+  "mhw": [
+   2000,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/13_Marseille__Riou-S/t-outputs/Database_T_13_Marseille-Riou_199906-202601_2026-06-28_2026-07-28.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/13/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Marseille Riou/2026-11-30"
+ },
+ "11": {
+  "name": "Agde",
+  "file": "Agde",
+  "lat": 43.25228,
+  "lon": 3.53807,
+  "mhw": [
+   2011,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/11_Agde/t-outputs/Database_T_11_Agde_201005-202411_2025-03-13.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/11/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Agde/2026-11-30"
+ },
+ "147": {
+  "name": "Canelle",
+  "file": "Canelle",
+  "lat": 42.8352,
+  "lon": 9.3086,
+  "mhw": null,
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/147_Cap_Corse__Canelle/t-outputs/Database_T_147_Canelle_202007-202402_2024-07-22.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/147/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Cap Corse Canelle/2026-11-30"
+ },
+ "93": {
+  "name": "Ischia San Pancrazio",
+  "file": "Ischia-SanPancrazio",
+  "lat": 40.7017,
+  "lon": 13.9557,
+  "mhw": [
+   2013,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/93_Ischia__SanPancrazio/t-outputs/Database_T_93_Ischia-SanPancrazio_201207-202310_2024-03-06.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/93/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Ischia/2026-11-30"
+ },
+ "123": {
+  "name": "Villefranche",
+  "file": "Villefranche",
+  "lat": 43.6746,
+  "lon": 7.3317,
+  "mhw": null,
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/123_Villefranche__Causiniere/t-outputs/Database_T_123_Vilefranche_201907-202305_2024-04-24.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/123/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Villefranche/2026-11-30"
+ },
+ "47": {
+  "name": "Gokova Koremen",
+  "file": "Gokova-Koremen",
+  "lat": 36.939,
+  "lon": 28.124,
+  "mhw": [
+   2016,
+   2022
+  ],
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/47_SW_Turkey__G_kova_Koremen/t-outputs/Database_T_47_Gokova-Koremen_201504-202310_2023-11-28.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/47/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Gokova Koremen/2026-11-30"
+ },
+ "39": {
+  "name": "Ceuta",
+  "file": "Ceuta",
+  "lat": 35.90528,
+  "lon": -5.29833,
+  "mhw": null,
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/39_Ceuta__Cicl_n_de_fuera/t-outputs/Database_T_39_Ceuta_201404-201705_2019-05-06.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/39/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Ceuta/2026-11-30"
+ },
+ "21": {
+  "name": "Tabarca",
+  "file": "Tabarca",
+  "lat": 38.161318,
+  "lon": -0.431749,
+  "mhw": null,
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/21_Tabarca/t-outputs/Database_T_21_Tabarca_201612-202202_2022-06-01.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/21/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Tabarca/2026-11-30"
+ },
+ "252": {
+  "name": "Capraia",
+  "file": "Capraia",
+  "lat": 43.0058,
+  "lon": 9.8041,
+  "mhw": null,
+  "hist": "C:/Users/jahan/Desktop/temperatures t-mednet/_copias_servidor/2026-11-30/252_Capraia/t-outputs/Database_T_252_Capraia_202509-202604_2026-06-26_2026-06-26.zip",
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/252/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Capraia/2026-11-30"
+ },
+ "244": {
+  "name": "Drazin Vrt",
+  "file": "Drazin-Vrt",
+  "lat": 42.4832,
+  "lon": 18.7146,
+  "mhw": null,
+  "hist": null,
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/244/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Drazin Vrt/2026-11-30"
+ },
+ "246": {
+  "name": "Sopot",
+  "file": "Sopot",
+  "lat": 42.5102,
+  "lon": 18.6797,
+  "mhw": null,
+  "hist": null,
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/246/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Sopot/2026-11-30"
+ },
+ "247": {
+  "name": "Opatovo",
+  "file": "Opatovo",
+  "lat": 42.4592,
+  "lon": 18.681,
+  "mhw": null,
+  "hist": null,
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/247/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Opatovo/2026-11-30"
+ },
+ "169": {
+  "name": "Scilla Montagna",
+  "file": "Scilla-Montagna",
+  "lat": 38.2559,
+  "lon": 15.7115,
+  "mhw": null,
+  "hist": null,
+  "hobo": [
+   "C:/Users/jahan/Downloads/Procesado_2026-11-30/169/txt"
+  ],
+  "out": "C:/Users/jahan/Desktop/temperatures t-mednet/Scilla Montagna/2026-11-30"
+ }
+}

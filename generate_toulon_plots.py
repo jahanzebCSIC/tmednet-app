@@ -44,7 +44,7 @@ SST_CSV     = os.path.join(OUTPUT_BASE, "toulon_sst_copernicus.csv")
 #   solo rellenan horas VACÍAS (el histórico manda), se recortan las horas de puesta/recogida,
 #   se regeneran solo los años que ganan datos y todo va a OUTPUT_RUN (carpeta aparte para subir).
 # GAP_FILL = False → campaña nueva normal (posterior al histórico), como hasta ahora.
-GAP_FILL    = True
+GAP_FILL    = os.environ.get("TOULON_GAP_FILL", "0") == "1"   # True solo para rellenar huecos antiguos
 if GAP_FILL:
     # 1.ª tanda (6-11-2026): Database_T del 28-10 + .hobo del admin nunca integrados → relleno_huecos/
     # 2.ª tanda (9-11-2026): Database_T del 6-11 + ficheros enviados por Stéphane (2021 abr-jun,

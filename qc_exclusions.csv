@@ -21,3 +21,54 @@ site_code,depth,start,end,action,reason
 8,35,2007-04-20 15:00,2007-04-20 15:59,remove,Banyuls: recogida; sensor subiendo (16.6 °C con 12.9 °C la hora anterior)
 8,all,2017-10-13 11:00,2017-10-13 12:59,remove,Banyuls: cambio de loggers (a las 12:00 todas las profundidades a ~19 °C con el fondo a 15 °C; 11:00 ya alterada de 15 a 40 m)
 8,all,2026-07-29 07:00,2026-07-29 07:59,remove,Banyuls: recogida; todas las profundidades a ~24 °C (40 m estaba a 14.4 °C)
+11,20,2023-05-22 06:00,2023-09-10 17:59,remove,Agde: sensor de 20 m (campaña 2023-04 → 2024-11) 3-5 °C más caliente que 10 y 15 m durante días en verano; revisado 2026-11-30
+11,20,2024-06-17 12:00,2024-06-17 12:59,remove,Agde: 20 m más de 3 °C por encima de 10 y 15 m (mismo sensor); revisado 2026-11-30
+11,20,2024-08-20 10:00,2024-08-27 22:59,remove,Agde: 20 m más de 3 °C por encima de 10 y 15 m (mismo sensor); revisado 2026-11-30
+11,20,2024-09-13 08:00,2024-09-15 03:59,remove,Agde: 20 m más de 3 °C por encima de 10 y 15 m (mismo sensor); revisado 2026-11-30
+93,15,2021-10-17 08:00,2021-10-19 21:59,keep,Ischia: 15 m igual que 20-35 m; son 5 y 10 m los que se enfrían (capa superficial fría); valor real
+39,35,2016-10-16 08:00,2016-10-16 12:59,remove,Ceuta: 35 y 40 m a 19-21 °C con el resto a 16-17 °C (lectura/fuera del agua)
+39,40,2016-10-16 08:00,2016-10-16 12:59,remove,Ceuta: 35 y 40 m a 19-21 °C con el resto a 16-17 °C (lectura/fuera del agua)
+39,35,2016-10-16 19:00,2016-10-16 19:59,remove,Ceuta: 35 m más de 3 °C por encima de todas las demás
+39,35,2016-10-17 11:00,2016-10-17 11:59,remove,Ceuta: 35 m más de 3 °C por encima de todas las demás
+39,35,2016-12-10 16:00,2016-12-10 16:59,remove,Ceuta: 35 m más de 3 °C por encima de todas las demás
+39,35,2016-12-15 12:00,2016-12-15 13:59,remove,Ceuta: 35 y 40 m a 19-25 °C con el resto a 17 °C (lectura)
+39,40,2016-12-15 12:00,2016-12-15 13:59,remove,Ceuta: 35 y 40 m a 19-25 °C con el resto a 17 °C (lectura)
+244,5,2025-02-17 01:00,2026-07-21 00:59,keep,Drazin Vrt (bahía de Kotor): en invierno el 1 m está en la capa de agua dulce fría; 5 m más caliente que 1 m es real
+244,all,2025-04-16 09:00,2025-04-16 09:59,remove,Drazin Vrt: lectura de los loggers (salto simultáneo de hasta 6 °C)
+244,all,2025-06-30 09:00,2025-06-30 09:59,remove,Drazin Vrt: lectura de los loggers (10 y 15 m a 30-32 °C)
+244,5,2025-10-28 15:00,2025-10-29 17:59,remove,Drazin Vrt: 5 m fuera del agua (baja a 8 °C con el resto a 19 °C)
+244,1,2025-10-29 08:00,2025-10-30 08:59,remove,Drazin Vrt: mantenimiento; fuera del agua (9-15 °C con ciclo diario; el agua estaba a 19 °C)
+244,10,2025-10-29 08:00,2025-10-30 08:59,remove,Drazin Vrt: mantenimiento; fuera del agua
+244,15,2025-10-29 08:00,2025-10-30 08:59,remove,Drazin Vrt: mantenimiento; fuera del agua
+244,20,2025-10-29 08:00,2025-10-30 08:59,remove,Drazin Vrt: mantenimiento; fuera del agua
+244,25,2025-10-29 08:00,2025-10-30 08:59,remove,Drazin Vrt: mantenimiento; fuera del agua
+244,1,2026-06-22 03:00,2026-06-24 00:59,remove,Drazin Vrt: 1 y 5 m con valores idénticos (juntos fuera del agua) al final del tramo
+244,5,2026-06-22 03:00,2026-06-24 00:59,remove,Drazin Vrt: 1 y 5 m con valores idénticos (juntos fuera del agua) al final del tramo
+244,all,2026-07-21 08:00,2026-07-21 08:59,remove,Drazin Vrt: lectura de los loggers (28-31 °C)
+244,5,2026-07-21 01:00,2026-11-07 00:59,remove,Drazin Vrt: desde la recolocación de jul 2026 el «5 m» va 2-4 °C por encima del 1 m con tramos planos de días: no está en el agua; preguntar a Nikola
+246,5,2025-02-17 01:00,2026-11-07 00:59,keep,Sopot (bahía de Kotor): en invierno el 1 m está en la capa de agua dulce fría; 5 m más caliente que 1 m es real
+246,10,2026-02-20 01:00,2026-02-20 01:59,keep,Sopot: 10 m frente a la capa superficial fría (agua dulce); valor real
+246,all,2025-04-11 08:00,2025-04-12 12:59,remove,Sopot: todos los loggers fuera del agua (11-30 °C con ciclo diario)
+246,all,2025-06-30 12:00,2025-06-30 12:59,remove,Sopot: lectura de los loggers (25-33 °C)
+246,10,2025-10-30 09:00,2025-10-30 09:59,remove,Sopot: lectura (baja 3 °C una hora)
+246,15,2025-10-30 09:00,2025-10-30 09:59,remove,Sopot: lectura (baja 3 °C una hora)
+246,25,2025-10-30 09:00,2025-10-30 09:59,remove,Sopot: lectura (baja 3 °C una hora)
+246,10,2026-07-22 10:00,2026-07-23 10:59,remove,Sopot: lectura de jul 2026; fuera del agua (27-35 °C y luego ~24 °C igual en las tres)
+246,15,2026-07-22 10:00,2026-07-23 10:59,remove,Sopot: lectura de jul 2026; fuera del agua
+246,25,2026-07-22 10:00,2026-07-23 10:59,remove,Sopot: lectura de jul 2026; fuera del agua
+247,all,2026-04-27 09:00,2026-07-22 10:59,remove,Opatovo: los ficheros de 25 y 30 m traen valores idénticos de abr a jul 2026 (dos exportaciones distintas; cada una duplicada): no se sabe qué profundidad es; preguntar a Nikola
+247,all,2026-10-06 11:00,2026-10-07 00:59,remove,Opatovo: recogida (sube de 20 a 25 °C)
+246,10,2025-11-25 18:00,2025-11-25 23:59,keep,Sopot: la capa superficial fría (agua dulce) llega a 5 m; 10 m real
+244,10,2025-10-28 01:00,2026-11-06 07:59,keep,Drazin Vrt: 10 m frente al 1 m en la capa de agua dulce fría (sin 5 m válido en esos ratos); valor real
+244,all,2026-11-06 08:00,2026-11-07 00:59,remove,Drazin Vrt: recogida (última hora alterada)
+39,40,2016-10-16 19:00,2016-10-16 19:59,remove,Ceuta: 35 y 40 m más de 3 °C por encima de todas las demás
+39,40,2016-10-17 11:00,2016-10-17 11:59,remove,Ceuta: 35 y 40 m más de 3 °C por encima de todas las demás
+39,all,2023-01-12 00:00,2023-01-13 07:59,remove,Ceuta: antes de fondear (los tres loggers juntos a 19-21 °C; en el agua desde el 13/01 a las 08 UTC)
+44,20,2021-08-03 09:00,2021-08-03 10:59,remove,Menorca Porros: 20 m a 32-35 °C dos horas (fuera del agua)
+44,20,2022-05-18 11:00,2022-05-18 12:59,remove,Menorca Porros: 20 m 3 °C por encima de todos los menos profundos (cambio de loggers)
+147,30,2021-04-27 15:00,2021-04-27 17:59,remove,Canelle: 30 m más de 3 °C por encima de todos los menos profundos en abril
+147,30,2021-04-30 10:00,2021-04-30 12:59,remove,Canelle: 30 m más de 3 °C por encima de todos los menos profundos en abril
+21,5,2023-07-04 00:00,2023-07-05 10:59,remove,Tabarca: antes de fondear (5 y 15 m con valores idénticos a 28-34 °C)
+21,15,2023-07-04 00:00,2023-07-05 10:59,remove,Tabarca: antes de fondear (5 y 15 m con valores idénticos a 28-34 °C)
+252,all,2026-04-10 09:00,2026-04-10 09:59,remove,Capraia: lectura de los loggers (todas las profundidades a 18-22 °C con el agua a 15-16 °C)
+21,15,2024-03-15 12:00,2024-03-18 23:59,remove,Tabarca: 15 m fuera del agua al final de la campaña (ciclo diario de 14 a 23 °C)
